@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEBUL - Simulasi Edukasi Anti-Judi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen p-4 flex items-center justify-center font-sans overflow-hidden">
+
+<div id="storyOverlay" class="fixed inset-0 z-50 bg-slate-900/95 flex items-center justify-center p-6 backdrop-blur-sm">
+    <div class="max-w-md w-full bg-white rounded-3xl p-8 shadow-2xl transition-all scale-100">
+        <div id="storyContent">
+            <span id="storyTag" class="text-[10px] font-black bg-red-100 text-red-600 px-3 py-1 rounded-full uppercase tracking-tighter">Skenario Kehidupan</span>
+            <h2 id="storyTitle" class="text-2xl font-black mt-2 mb-4 text-slate-800 italic">Memuat Cerita...</h2>
+            <div id="dialogBox" class="space-y-4 min-h-[200px] flex flex-col justify-center"></div>
+            <button id="btnNext" onclick="nextDialog()" class="w-full mt-8 bg-slate-800 text-white p-4 rounded-2xl font-bold hover:bg-black transition shadow-lg flex justify-between items-center">
+                <span>LANJUTKAN</span><span>→</span>
+            </button>
+            <button id="btnFinish" onclick="closeStory()" class="hidden w-full mt-8 bg-red-600 text-white p-4 rounded-2xl font-bold hover:bg-red-700 transition shadow-lg animate-bounce">
+                KEJAR NASIB DI JUDI ONLINE?
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="setupModal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-6">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+        <h2 id="setupTitle" class="text-xl font-black mb-4 uppercase">Pengaturan Game</h2>
+        <div class="space-y-4">
+            <div>
+                <label class="text-[10px] font-bold text-gray-400 uppercase">Range Angka (1 sampai ...)</label>
+                <input id="rangeInput" type="number" value="10" class="w-full p-3 border-2 rounded-xl font-bold outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="text-[10px] font-bold text-gray-400 uppercase">Kesempatan Menebak (Nyawa)</label>
+                <input id="livesInput" type="number" value="3" class="w-full p-3 border-2 rounded-xl font-bold outline-none focus:border-indigo-500">
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeSetup()" class="flex-1 bg-gray-200 p-3 rounded-xl font-bold uppercase text-xs">Batal</button>
+                <button onclick="confirmSetup()" class="flex-1 bg-indigo-600 text-white p-3 rounded-xl font-bold uppercase text-xs">Mulai</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="bg-white p-6 rounded-3xl shadow-2xl w-full max-w-md text-center">
+    
+    <div id="mainHeader" class="mb-6">
+        <div class="bg-slate-800 text-white p-4 rounded-2xl flex justify-between items-center shadow-lg">
+            <div class="text-left">
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Saldo Virtual</p>
+                <p class="text-xl font-black text-emerald-400">Rp<span id="globalSaldo">100</span>.000</p>
+            </div>
+            <button onclick="openTopUp()" class="bg-emerald-500 hover:bg-emerald-600 px-3 py-2 rounded-xl text-xs font-bold transition">
+                + TOP UP
+            </button>
+        </div>
+    </div>
+
+    <div id="home">
+       <h1 class="text-4xl font-black text-red-600 mb-1 italic tracking-tighter">GEBUL</h1>
+       <p class="text-gray-500 text-xs mb-6 uppercase font-bold tracking-tighter">Game Edukasi Bahaya Judi Online</p>
+       <div class="grid gap-3">
+            <button onclick="openSetup('gratis')" class="w-full bg-amber-500 hover:bg-amber-600 text-white p-4 rounded-xl font-bold transition shadow-md">Mode Gratis (Latihan)</button>
+            <button onclick="show('taruhanPage')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white p-4 rounded-xl font-bold transition shadow-md">Simulasi Taruhan (Realitas)</button>
+            <button onclick="openSetup('duel')" class="w-full bg-violet-600 hover:bg-violet-700 text-white p-4 rounded-xl font-bold transition shadow-md">Mode Duel 👥</button>
+            <button onclick="showStats()" class="w-full bg-gray-800 hover:bg-black text-white p-4 rounded-xl font-bold transition shadow-md">Data Kerugian & Rekor 📉</button>
+       </div>
+    </div>
+
+    <div id="taruhanPage" class="hidden">
+        <h2 class="text-lg font-black mb-4 uppercase italic text-slate-700">Pasang Taruhan</h2>
+        <div class="bg-red-50 p-3 rounded-xl mb-4 text-[9px] text-red-600 font-bold leading-tight uppercase border border-red-100 text-left">
+            ⚠️ PERINGATAN: Kesempatan menebak hanya 2x. Bandar memantau nominal taruhan Anda secara real-time.
+        </div>
+        <div class="bg-emerald-50 p-4 rounded-2xl mb-4 border border-emerald-100">
+             <p class="text-[10px] font-bold text-emerald-800 uppercase">Saldo Saat Ini</p>
+             <p class="text-2xl font-black text-emerald-600">Rp<span id="saldoDisplay">100</span>.000</p>
+        </div>
+        <input id="betInput" type="number" placeholder="Nominal (k)" class="w-full p-4 text-center text-3xl font-bold border-2 rounded-2xl mb-4 outline-none border-emerald-100 focus:border-emerald-500">
+        <button onclick="startMode('taruhan')" class="w-full bg-emerald-600 text-white p-4 rounded-2xl font-bold shadow-lg uppercase">Mulai Taruhan</button>
+        <button onclick="show('home')" class="w-full text-gray-400 mt-4 font-bold uppercase text-[10px]"> Kembali</button>
+    </div>
+
+    <div id="topUpPage" class="hidden">
+        <h2 class="text-xl font-black mb-4 uppercase">Isi Saldo Virtual</h2>
+        <div class="grid grid-cols-2 gap-3 mb-6">
+            <button onclick="processTopUp(50)" class="border-2 p-4 rounded-xl font-bold hover:bg-emerald-50 transition">50k</button>
+            <button onclick="processTopUp(100)" class="border-2 p-4 rounded-xl font-bold hover:bg-emerald-50 transition">100k</button>
+            <button onclick="processTopUp(500)" class="border-2 p-4 rounded-xl font-bold hover:bg-emerald-50 transition">500k</button>
+            <button onclick="processTopUp(1000)" class="border-2 p-4 rounded-xl font-bold hover:bg-emerald-50 transition">1000k</button>
+        </div>
+        <button onclick="show('home')" class="text-gray-400 font-bold uppercase text-xs">Batal / Kembali</button>
+    </div>
+
+    <div id="gameArena" class="hidden">
+        <div id="badgeMode" class="inline-block px-4 py-1 rounded-full text-[10px] font-bold mb-4 uppercase"></div>
+        <div class="bg-slate-50 p-4 rounded-2xl mb-4 border relative">
+            <p id="playerTurn" class="font-bold text-indigo-600 mb-1"></p>
+            <p class="text-[10px] text-gray-400 uppercase font-black">Sisa Tebakan: <span id="lives" class="text-red-500">0</span></p>
+        </div>
+        <input id="guessInput" type="number" class="w-full p-4 text-center text-4xl font-black border-2 border-indigo-200 rounded-2xl mb-4 outline-none" placeholder="?">
+        <button id="btnSubmit" onclick="submitGuess()" class="w-full bg-indigo-600 text-white p-4 rounded-2xl font-bold shadow-lg uppercase">Kirim Tebakan</button>
+        <p id="feedback" class="mt-4 font-bold text-sm text-indigo-600 h-5"></p>
+        <button onclick="show('home')" class="w-full text-gray-400 mt-8 font-bold uppercase text-[10px]">Menyerah / Kembali</button>
+    </div>
+
+    <div id="statsPage" class="hidden text-left overflow-y-auto max-h-[85vh] custom-scrollbar pr-2">
+        <h2 class="text-2xl font-black mb-2">Riwayat & Analisis</h2>
+        <canvas id="lossChart" class="mb-4"></canvas>
+        <div id="eduAnalysis" class="bg-orange-100 p-3 rounded-xl text-orange-800 text-[10px] mb-4 border-l-4 border-orange-500 italic font-medium leading-tight"></div>
+        <div id="logContainer" class="h-40 overflow-y-auto bg-gray-50 rounded-xl p-2 text-[10px] border mb-4"></div>
+        <button onclick="show('home')" class="w-full bg-black text-white p-4 rounded-2xl font-bold shadow-xl">Kembali</button>
+    </div>
+
+</div>
+
+<script>
+// --- DATA CERITA ---
+const stories = [
+    { title: "Krisis UKT Kampus", dialogs: [{ name: "Farris", text: "Aduh, besok terakhir bayar UKT UNNES, kurang 500 ribu lagi." }, { name: "Mareno", text: "Wah gawat. Eh, coba liat nih, semalam temenku dapet JP 2 juta di situs ini." }, { name: "Farris", text: "Serius? Tapi itu kan judi..." }, { name: "Mareno", text: "Cuma sekali aja buat nutup UKT, habis itu berhenti. Gampang kok mainnya." }] },
+    { title: "HP Impian", dialogs: [{ name: "Afni", text: "Tabunganku buat beli HP baru masih kurang sejuta, lama banget ngumpulinnya." }, { name: "Wulan", text: "Ngapain lama-lama? Nih, ada aplikasi 'investasi' cepat. Modal cepek bisa jadi sejutaan." }, { name: "Afni", text: "Beneran? Aman nggak?" }, { name: "Wulan", text: "Aman, liat nih saldo kawan aku nambah terus tiap menit." }] },
+    { title: "Cicilan Motor", dialogs: [{ name: "Bagus", text: "Bro, habis touring PP kemarin uang makan kepakai buat bensin, cicilan motor kurang nih." }, { name: "Adi", text: "Santai, mending 'muter' bentar di slot. Modal receh bisa narik gede." }, { name: "Bagus", text: "Ngeri ah, entar malah habis semua." }, { name: "Adi", text: "Nggak bakal, pola lagi bagus nih. Sekali menang langsung lunas cicilanmu!" }] }
+];
+let currentStory = null, dialogIndex = 0;
+
+function initStory() {
+    currentStory = stories[Math.floor(Math.random() * stories.length)];
+    document.getElementById("storyTitle").innerText = currentStory.title;
+    showNextDialog();
+}
+
+function showNextDialog() {
+    const d = currentStory.dialogs[dialogIndex];
+    const alignment = dialogIndex % 2 === 0 ? "text-left" : "text-right";
+    const html = `<div class="fade-in ${alignment}"><p class="text-[9px] font-black text-slate-400 uppercase">${d.name}</p>
+    <div class="inline-block p-3 rounded-2xl ${dialogIndex%2===0?'bg-slate-100 text-slate-700':'bg-indigo-50 text-indigo-700'} text-xs font-medium mt-1 max-w-[85%] shadow-sm border border-slate-200">${d.text}</div></div>`;
+    document.getElementById("dialogBox").insertAdjacentHTML('beforeend', html);
+    dialogIndex++;
+    if (dialogIndex >= currentStory.dialogs.length) {
+        document.getElementById("btnNext").classList.add("hidden");
+        document.getElementById("btnFinish").classList.remove("hidden");
+    }
+}
+function nextDialog() { showNextDialog(); }
+function closeStory() { 
+    document.getElementById("storyOverlay").classList.add("opacity-0", "pointer-events-none");
+    setTimeout(() => document.getElementById("storyOverlay").remove(), 500);
+}
+window.onload = initStory;
+
+// --- LOGIKA UTAMA ---
+let saldo = 100, currentMode = '', targetNumber = 0, lives = 2, maxRange = 10;
+let currentBet = 0, turn = 1, duelLives = {p1: 0, p2: 0};
+let stats = { totalWins: 0, totalLoses: 0, maxBet: 0, historySaldo: [100], timeLabels: ['Awal'] };
+let chartInstance = null;
+
+function show(id) {
+    const screens = ["home", "taruhanPage", "gameArena", "statsPage", "topUpPage"];
+    screens.forEach(s => document.getElementById(s).classList.add("hidden"));
+    document.getElementById(id).classList.remove("hidden");
+    document.getElementById(id).classList.add("fade-in");
+    document.getElementById("mainHeader").classList.toggle("hidden", (id === 'gameArena' || id === 'statsPage'));
+}
+
+function openSetup(mode) {
+    currentMode = mode;
+    document.getElementById("setupTitle").innerText = mode === 'gratis' ? "Mode Gratis" : "Mode Duel";
+    document.getElementById("setupModal").classList.remove("hidden");
+}
+function closeSetup() { document.getElementById("setupModal").classList.add("hidden"); }
+function confirmSetup() {
+    maxRange = parseInt(document.getElementById("rangeInput").value) || 10;
+    const inputLives = parseInt(document.getElementById("livesInput").value) || 3;
+    if(currentMode === 'duel') { duelLives.p1 = inputLives; duelLives.p2 = inputLives; }
+    else { lives = inputLives; }
+    closeSetup();
+    startMode(currentMode);
+}
+
+function openTopUp() { show('topUpPage'); }
+function processTopUp(a) { 
+    saldo += a; updateGlobalSaldo(); 
+    alert(`Berhasil Top-Up Rp${a}.000.`);
+    show('home'); 
+}
+function updateGlobalSaldo() {
+    document.getElementById("globalSaldo").innerText = saldo;
+    document.getElementById("saldoDisplay").innerText = saldo;
+}
+
+function startMode(mode) {
+    currentMode = mode;
+    turn = 1;
+    document.getElementById("feedback").innerText = "";
+    document.getElementById("guessInput").value = "";
+
+    if (mode === 'taruhan') {
+        currentBet = parseInt(document.getElementById("betInput").value);
+        if (isNaN(currentBet) || currentBet <= 0 || currentBet > saldo) { alert("Saldo tidak cukup!"); return; }
+        lives = 2; maxRange = 10;
+        targetNumber = Math.floor(Math.random() * 10) + 1;
+        document.getElementById("badgeMode").className = "inline-block px-4 py-1 rounded-full text-[10px] bg-emerald-100 text-emerald-700 font-bold mb-4 uppercase";
+        document.getElementById("badgeMode").innerText = `Taruhan: Rp${currentBet}k (2x Menebak)`;
+    } else {
+        targetNumber = Math.floor(Math.random() * maxRange) + 1;
+        document.getElementById("badgeMode").className = "inline-block px-4 py-1 rounded-full text-[10px] bg-indigo-100 text-indigo-700 font-bold mb-4 uppercase";
+        document.getElementById("badgeMode").innerText = `${mode} | Range 1-${maxRange}`;
+    }
+    updateGameUI();
+    show("gameArena");
+}
+
+function updateGameUI() {
+    if(currentMode === 'duel') {
+        document.getElementById("playerTurn").innerText = "GILIRAN PEMAIN " + turn;
+        document.getElementById("lives").innerText = turn === 1 ? duelLives.p1 : duelLives.p2;
+    } else {
+        document.getElementById("playerTurn").innerText = `Tebak Angka 1-${maxRange}`;
+        document.getElementById("lives").innerText = lives;
+    }
+}
+
+function submitGuess() {
+    let guess = parseInt(document.getElementById("guessInput").value);
+    if (isNaN(guess)) return;
+
+    // Logika Bandar Manipulatif
+    if(currentMode === 'taruhan' && currentBet >= 100) {
+        if (Math.random() > 0.000001) {
+            if (guess === targetNumber) targetNumber = (guess === maxRange) ? guess - 1 : guess + 1;
+        }
+    }
+
+    if (guess === targetNumber) { 
+        endGame(true); // Pemenang ditentukan di dalam endGame berdasarkan turn saat ini
+    } 
+    else {
+        if(currentMode === 'duel') {
+            if(turn === 1) duelLives.p1--; else duelLives.p2--;
+            
+            if(duelLives.p1 <= 0 && duelLives.p2 <= 0) {
+                endGame(false);
+            } else {
+                document.getElementById("feedback").innerText = guess > targetNumber ? "Ketinggian!" : "Kerendahan!";
+                // Pindah giliran
+                turn = turn === 1 ? 2 : 1;
+                updateGameUI();
+            }
+        } else {
+            lives--;
+            if (lives <= 0) endGame(false);
+            else {
+                document.getElementById("feedback").innerText = guess > targetNumber ? "Ketinggian!" : "Kerendahan!";
+                updateGameUI();
+            }
+        }
+    }
+    document.getElementById("guessInput").value = "";
+    document.getElementById("guessInput").focus();
+}
+
+function endGame(isWin) {
+    let time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    let msg = "";
+
+    if (currentMode === 'taruhan') {
+        if (isWin) { 
+            saldo += currentBet; record(time, "WIN"); 
+            msg = "💰 MENANG! Bandar sengaja memberimu kemenangan kecil agar kamu berani pasang lebih besar nanti."; 
+        } else { 
+            saldo -= currentBet; record(time, "LOSS"); 
+            msg = `💸 KALAH! Saldo berkurang Rp${currentBet}k. Inilah cara kerja bandar menguras uangmu.`; 
+        }
+    } else if (currentMode === 'duel') {
+        if (isWin) {
+            let pemenang = turn;
+            let pecundang = (turn === 1) ? 2 : 1;
+            msg = `🏆 PEMAIN ${pemenang} MENANG!\n💀 PEMAIN ${pecundang} KALAH!\n\nAngka yang benar adalah: ${targetNumber}`;
+        } else {
+            msg = `🤝 SERI / SEMUA KALAH!\nTidak ada yang berhasil menebak angka ${targetNumber}.`;
+        }
+    } else {
+        msg = isWin ? `🎉 BERHASIL! Kamu menebak angka ${targetNumber} dengan benar.` : `❌ GAGAL! Angka yang benar sebenarnya adalah ${targetNumber}.`;
+    }
+
+    updateGlobalSaldo(); 
+    alert(msg); 
+    show("home");
+}
+
+function record(t, s) {
+    stats.historySaldo.push(saldo);
+    stats.timeLabels.push(t);
+    let log = `<div class='flex justify-between border-b py-2'><span>${t}</span> <b class='${s==="WIN"?"text-emerald-600":"text-red-600"}'>${s}</b> <span>${saldo}k</span></div>`;
+    document.getElementById("logContainer").insertAdjacentHTML('afterbegin', log);
+}
+
+function showStats() {
+    show("statsPage");
+    document.getElementById("eduAnalysis").innerText = saldo < 100 ? "Fakta: Uang yang kamu pertaruhkan bukan hilang karena nasib buruk, tapi karena sistem yang memang didesign agar kamu tidak bisa menrik kembali modalmu." : "Fakta: Kemenangan awal hanyalah umpan psikologis agar kamu kecanduan dan akhirnya rugi lebih besar.";
+    const ctx = document.getElementById('lossChart').getContext('2d');
+    if(chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels: stats.timeLabels, datasets: [{ label: 'Saldo (k)', data: stats.historySaldo, borderColor: '#ef4444', tension: 0.3, fill: true, backgroundColor: 'rgba(239, 68, 68, 0.1)' }] },
+        options: { responsive: true }
+    });
+}
+</script>
+</body>
+</html>
